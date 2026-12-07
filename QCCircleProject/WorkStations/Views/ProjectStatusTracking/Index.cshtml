@@ -1,0 +1,967 @@
+﻿
+@{
+    ViewBag.Title = "Project Status Tracking";
+}
+@section styles{
+
+
+
+    <style>
+
+        /*.datepicker {
+            z-index: 2051 !important;
+        }*/
+        .ui-datepicker {
+            z-index: 9999 !important;
+        }
+
+
+
+        .page-heading {
+            min-height: calc(85vh - 120px);
+        }
+
+        .form-control-sm {
+            border-radius: 1rem;
+            font-size: .75rem;
+            min-height: calc(1.5em + .5rem + 2px);
+            padding: .125rem .4rem;
+        }
+
+        .form-select {
+            padding: .125rem 1.7rem .125rem .3rem;
+        }
+
+        .sm-label {
+            margin-bottom: 0px;
+            font-size: 11px;
+        }
+
+        .modal-filter-row > * {
+            padding-left: calc(var(--bs-gutter-x)*.1);
+            padding-right: calc(var(--bs-gutter-x)*.1);
+        }
+
+        div.ui-datepicker {
+            font-size: 10px;
+        }
+
+
+        #draggable {
+            background-color: red;
+            color: lightblue;
+            width: 200px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .all-scroll {
+            cursor: all-scroll;
+        }
+
+
+
+        .asterisk:before {
+            content: " *";
+            color: red;
+        }
+
+        .card-header {
+            padding: .7rem;
+        }
+
+
+        option:disabled {
+            color: red;
+        }
+
+        .card .card-body {
+            padding: 1rem;
+        }
+
+        .hide-column {
+            display: none;
+        }
+
+        .modal-dialog-scrollable .modal-content > form {
+             display: flex;
+             flex-direction: column;
+             flex: 1 1 auto;
+             min-height: 0;            
+        }
+    </style>
+}
+<div class="page-heading">
+    <section class="section">
+        <div class="section-body">
+            <div class="row">
+                <div class="col-12 col-sm-12 col-md-12 col-lg-12 col-xs-12">
+                    <div class="card  shadow">
+                        <div class="card-header" style="background-color:#e0e0e0">
+                            <div class="row">
+                                <div class="col-12 col-md-6 order-md-1 order-last">
+                                    <h3>Project Status Tracking</h3>
+                                </div>
+                                <div class="col-12 col-md-6 order-md-2 order-first">
+                                    <div class="breadcrumb-header float-start float-lg-end">
+                                        <a href="#" class="btn btn-primary rounded-pill" data-toggle="modal" id="ls_add_ProjTracking_btn">Add Project Status</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+
+
+                            <!--ProjTracking filter section start-->
+
+
+                            <form class="form-inline" method="get" id="ls_ProjTracking_filter_form" name="ls_ProjTracking_filter_form">
+
+                                <div class="row mt-3">
+
+                                    @*Company*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Company</span>
+                                            <select id="ls_filter_ProjTracking_Company" name="ls_filter_ProjTracking_Company" class="form-control form-select">
+                                                <option value="-1"> All Company</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Company
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Location</span>
+                                            <select id="ls_filter_ProjTracking_Location" name="ls_filter_ProjTracking_Location" class="form-control form-select">
+                                                <option value="-1"> All  Location</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Location
+                                        </div>
+                                    </div>
+
+                                    @*Team Name*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Team</span>
+                                            <select id="ls_project_filter_teamName" name="ls_project_filter_teamName" class="form-control form-select">
+                                                <option value="-1">All Team</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    @*Project Title*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Project</span>
+                                            <select id="ls_project_filter_title" name="ls_project_filter_title" class="form-control form-select">
+                                                <option value="-1"> All Project</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Project
+                                        </div>
+                                    </div>
+
+                                    @*Active Status*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Active Status</span>
+                                            <select id="ls_project_filter_status" name="ls_project_filter_status" class="form-control form-select">
+                                                <option value="-1">All Status</option>
+                                                <option value="1">Active</option>
+                                                <option value="0">InActive</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-4 mb-1">
+                                        <button type="button" class="btn btn-primary" id="ls_filter_btn" name="ls_filter_btn">Filter</button>
+                                        <button type="button" class="btn btn-light-success" onclick="tableToExcel(ls_ProjTracking_table)" id="ls_excel_btn" name="ls_excel_btn">Excel Download</button><br /><br />
+                                    </div>
+                                </div>
+                            </form>
+
+                            <br />
+
+                            <!--ProjTracking filter section end-->
+                            <div class="table-responsive mt-2">
+                                <table class="table table-striped table-hover" id="ls_ProjTracking_table">
+                                    <thead>
+                                        <tr>
+                                            <th rowspan="2">Sl No.</th>
+                                            <th rowspan="2">Company</th>
+                                            <th rowspan="2">Location</th>
+                                            <th rowspan="2">Team</th>
+                                            <th rowspan="2">Project Title</th>
+                                            <th rowspan="2">Wrorking Section</th>
+                                            <th rowspan="2">Project Start Date</th>
+                                            <th rowspan="2">Project End Date</th>
+                                            <th colspan="4">Project Status</th>
+                                            <th colspan="2">Project Improvement</th>
+                                            <th rowspan="2">Remarks</th>
+                                            <th rowspan="2">Project Active Status</th>
+                                            <th rowspan="2">Action</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Data Collection</th>
+                                            <th>Target Setting</th>
+                                            <th>SOP Formalization</th>
+                                            <th>SOP Activation</th>
+                                            <th>Before</th>
+                                            <th>After</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ls_ProjTracking_table_tbody"></tbody>
+
+                                </table>
+                            </div>
+
+                            <div class="row">
+                                @*table info*@
+                                <div class="col-md-4">
+                                    <span class="badge bg-primary mt-3" id="ls_ProjTracking_table_info"></span>
+                                </div>
+                                @*table spinner*@
+
+                                <div class="col-md-4">
+                                    <div class="text-center" id="ls_ProjTracking_loading_spinner">
+                                        <img src="~/Content/assets/vendors/svg-loaders/rings.svg" class="" style="width: 3rem" alt="audio"><span style="font-weight: 700">Loading...</span>
+                                    </div>
+                                </div>
+
+                                @*table pagination*@
+
+                                <div class="col-md-4">
+                                    <nav aria-label="Page navigation example">
+                                        <ul class="pagination pagination-primary  justify-content-end">
+                                            <li class="page-item">
+                                                <a class="page-link" id="ls_ProjTracking_previous_list_click" title="Previous">
+                                                    <span aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                                                </a>
+                                            </li>
+                                            <li class="page-item active">
+                                                <a class="page-link" id="ls_ProjTracking_pagination_page_no" title="Click here for jump to page">1</a>
+                                            </li>
+                                            <li class="page-item">
+                                                <input id="ls_ProjTracking_pagination_page_no_input" class="page-link display-none" style="width:50px" />
+                                            </li>
+                                            <li class="page-item">
+                                                <a class="page-link" id="ls_ProjTracking_next_list_click" title="Next">
+                                                    <span aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </nav>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!--ProjTracking add modal -->
+    <div class="modal fade bd-example-modal" id="ls_add_ProjTracking_modal">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 70%; width: 90%;">
+            <div class="modal-content">
+                <div class="modal-header bg-primary">
+                    <h5 class="modal-title white">
+                        Project Status Tracking
+                    </h5>
+                    <button type="button" class="close text-white"
+                            data-bs-dismiss="modal" aria-label="Close">
+                        <i data-feather="x"></i>
+                    </button>
+                </div>
+                <form id="ls_add_ProjTracking_modal_form" name="ls_add_ProjTracking_modal_form" class="needs-validation" novalidate>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="container">
+                                <div class="row mt-3">
+
+                                    @*Company*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Company</span>
+                                            <select id="ls_add_ProjTracking_Company" name="ls_add_ProjTracking_Company" class="form-control form-select">
+                                                <option value="-1">Select Company</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Company
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Location</span>
+                                            <select id="ls_add_ProjTracking_Location" name="ls_add_ProjTracking_Location" class="form-control form-select">
+                                                <option value="-1">Select Location</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Location
+                                        </div>
+                                    </div>
+
+                                    @*Team*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Team</span>
+                                            <select id="ls_add_ProjTracking_team" name="ls_add_ProjTracking_team" class="form-control form-select">
+                                                <option value="-1">Select Team</option>
+                                            </select>
+
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Team
+                                        </div>
+                                    </div>
+
+                                    @*Project*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Project</span>
+                                            <select id="ls_add_ProjTracking_project" name="ls_add_ProjTracking_project" class="form-control form-select">
+                                                <option value="-1">Select Project</option>
+                                            </select>
+
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Project
+                                        </div>
+                                    </div>
+
+                                    @*Section*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Section</span>
+                                            <select id="ls_add_ProjTracking_section" name="ls_add_ProjTracking_section" class="form-control form-select" required>
+                                                <option value="-1">Select Section</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Project
+                                        </div>
+                                    </div>
+
+                                    @*Start Date*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Date (Start)</span>
+                                            <input type="text" id="ls_ProjTracking_add_sdate" name="ls_ProjTracking_add_sdate" class="form-control" required />
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Date
+                                        </div>
+                                    </div>
+
+                                    @*End Date*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Date (End)</span>
+                                            <input type="text" id="ls_ProjTracking_add_edate" name="ls_ProjTracking_add_edate" class="form-control" required />
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Date
+                                        </div>
+                                    </div>
+
+                                    @*Remarks*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Remarks</span>
+                                            <input id="ls_ProjTracking_add_Remarks" name="ls_ProjTracking_add_Remarks" class="form-control" />
+                                        </div>
+                                    </div>
+
+                                    @*Active Status*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Active Status</span>
+                                            <select id="ls_ProjTracking_add_status" name="ls_ProjTracking_add_status" class="form-control form-select">
+                                                <option value="-1">Select Status</option>
+                                                <option value="1">Active</option>
+                                                <option value="0">InActive</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-12 mb-3">
+                                        <div class="input-group">
+                                            <label for="ls_add_project_attachment" class="input-group-text">Upload an Attachment (if any)</label>
+                                            <input type="file" id="ls_add_project_attachment" name="ls_add_project_attachment" class="form-control" multiple />
+                                        </div>
+                                        <div class="mt-2">
+                                            <small class="text-muted">Accepted file types: .doc, .xlsx, .pdf</small>
+                                        </div>
+                                    </div>
+
+
+                                </div>
+                            </div>
+                            <br /> <br />
+
+                            <div class="container">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Project Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Data Collecting</span>
+                                                            <textarea id="ls_add_ProjTracking_dataColl" name="ls_add_ProjTracking_dataColl" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Target Setting</span>
+                                                            <textarea id="ls_add_ProjTracking_target" name="ls_add_ProjTracking_target" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">
+                                                                SOP Formalization
+                                                            </span>
+                                                            <textarea id="ls_add_ProjTracking_sopF" name="ls_add_ProjTracking_sopF" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">
+                                                                SOP Activation
+                                                            </span>
+                                                            <textarea id="ls_add_ProjTracking_sopAct" name="ls_add_ProjTracking_sopAct" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="container">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Project Improvement</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Before</span>
+                                                            <textarea id="ls_add_ProjTracking_before" name="ls_add_ProjTracking_before" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">After</span>
+                                                            <textarea id="ls_add_ProjTracking_after" name="ls_add_ProjTracking_after" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="container">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr><th>Project Result &amp; Audit</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Developed Situation</span>
+                                                            <textarea id="ls_add_ProjTracking_devSituation" name="ls_add_ProjTracking_devSituation" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Audit Verified Tangible Profit (BDT)</span>
+                                                            <textarea id="ls_add_ProjTracking_auditProfit" name="ls_add_ProjTracking_auditProfit" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Audited On</span>
+                                                            <input type="text" id="ls_ProjTracking_add_auditedOn" name="ls_ProjTracking_add_auditedOn" class="form-control" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Target Vs Achievement</span>
+                                                            <textarea id="ls_add_ProjTracking_targetVsAch" name="ls_add_ProjTracking_targetVsAch" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Achieved</span>
+                                                            <textarea id="ls_add_ProjTracking_achieved" name="ls_add_ProjTracking_achieved" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light-secondary rounded-pill" data-bs-dismiss="modal">
+                            <i class="bx bx-x d-block d-sm-none"></i><span class="d-none d-sm-block">Close</span>
+                        </button>
+                        <button type="submit" class="btn btn-primary rounded-pill ml-1">
+                            <i class="bx bx-check d-block d-sm-none"></i>
+                            <span class="d-none d-sm-block">Save</span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    @*Employee Add Modal*@
+
+    <!--ProjTracking edit modal-->
+    <div class="modal fade bd-example-modal" id="ls_edit_ProjTracking_modal">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 70%; width: 90%;" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary">
+                    <h5 class="modal-title white">
+                        Edit Project Status Tracking
+                    </h5>
+                    <button type="button" class="close text-white"
+                            data-bs-dismiss="modal" aria-label="Close">
+                        <i data-feather="x"></i>
+                    </button>
+                </div>
+                <form id="ls_edit_ProjTracking_modal_form" name="ls_edit_ProjTracking_modal_form" class="needs-validation" novalidate>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="container">
+                                <div class="row mt-3">
+
+                                    @*Company*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Company</span>
+                                            <select id="ls_edit_ProjTracking_Company" name="ls_edit_ProjTracking_Company" class="form-control form-select">
+                                                <option value="-1">Select Company</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Company
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Location</span>
+                                            <select id="ls_edit_ProjTracking_Location" name="ls_edit_ProjTracking_Location" class="form-control form-select">
+                                                <option value="-1">Select Location</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Location
+                                        </div>
+                                    </div>
+
+                                    @*Team*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Team</span>
+                                            <select id="ls_edit_ProjTracking_team" name="ls_edit_ProjTracking_team" class="form-control form-select">
+                                                <option value="-1">Select Team</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Team
+                                        </div>
+                                    </div>
+
+                                    @*Project*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Project</span>
+                                            <select id="ls_edit_ProjTracking_project" name="ls_edit_ProjTracking_project" class="form-control form-select">
+                                                <option value="-1">Select Project</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Project
+                                        </div>
+                                    </div>
+
+                                    @*Section*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Section</span>
+                                            <select id="ls_edit_ProjTracking_section" name="ls_edit_ProjTracking_section" class="form-control form-select" required>
+                                                <option value="-1">Select Section</option>
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Project
+                                        </div>
+                                    </div>
+
+                                    @*Start Date*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Date (Start)</span>
+                                            <input type="text" id="ls_ProjTracking_edit_sdate" name="ls_ProjTracking_edit_sdate" class="form-control" required />
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Date
+                                        </div>
+                                    </div>
+
+                                    @*End Date*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Date (End)</span>
+                                            <input type="text" id="ls_ProjTracking_edit_edate" name="ls_ProjTracking_edit_edate" class="form-control" required />
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Select Date
+                                        </div>
+                                    </div>
+
+                                    @*Remarks*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Remarks</span>
+                                            <input id="ls_ProjTracking_edit_Remarks" name="ls_ProjTracking_edit_Remarks" class="form-control" />
+                                        </div>
+                                    </div>
+
+                                    @*Active Status*@
+                                    <div class="col-lg-6 mb-1">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text">Active Status</span>
+                                            <select id="ls_ProjTracking_edit_status" name="ls_ProjTracking_edit_status" class="form-control form-select">
+                                                <option value="-1">Select Status</option>
+                                                <option value="1">Active</option>
+                                                <option value="0">InActive</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-12 mb-3">
+                                        <div class="input-group">
+                                            <label for="ls_edit_project_attachment" class="input-group-text">Upload an Attachment (if any)</label>
+                                            <input type="file" id="ls_edit_project_attachment" name="ls_edit_project_attachment" class="form-control" multiple />
+                                        </div>
+                                        <div class="mt-2">
+                                            <small class="text-muted">Accepted file types: .doc, .xlsx, .pdf</small>
+                                        </div>
+                                        <div class="mt-2 uploaded-design"></div>
+                                    </div>
+
+
+
+                                </div>
+                            </div>
+                            <br /> <br /><br />
+
+                            <div class="container">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Project Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Data Collecting</span>
+                                                            <textarea id="ls_edit_ProjTracking_dataColl" name="ls_edit_ProjTracking_dataColl" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Target Setting</span>
+                                                            <textarea id="ls_edit_ProjTracking_target" name="ls_edit_ProjTracking_target" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">
+                                                                SOP Formalization
+                                                            </span>
+                                                            <textarea id="ls_edit_ProjTracking_sopF" name="ls_edit_ProjTracking_sopF" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">
+                                                                SOP Activation
+                                                            </span>
+                                                            <textarea id="ls_edit_ProjTracking_sopAct" name="ls_edit_ProjTracking_sopAct" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="container">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Project Improvement</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Before</span>
+                                                            <textarea id="ls_edit_ProjTracking_before" name="ls_edit_ProjTracking_before" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">After</span>
+                                                            <textarea id="ls_edit_ProjTracking_after" name="ls_edit_ProjTracking_after" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="container">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr><th>Project Result &amp; Audit</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Developed Situation</span>
+                                                            <textarea id="ls_edit_ProjTracking_devSituation" name="ls_edit_ProjTracking_devSituation" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Audit Verified Tangible Profit (BDT)</span>
+                                                            <textarea id="ls_edit_ProjTracking_auditProfit" name="ls_edit_ProjTracking_auditProfit" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Audited On</span>
+                                                            <input type="text" id="ls_ProjTracking_edit_auditedOn" name="ls_ProjTracking_edit_auditedOn" class="form-control" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Target Vs Achievement</span>
+                                                            <textarea id="ls_edit_ProjTracking_targetVsAch" name="ls_edit_ProjTracking_targetVsAch" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-lg-6 mb-1">
+                                                        <div class="input-group mb-3">
+                                                            <span class="input-group-text">Achieved</span>
+                                                            <textarea id="ls_edit_ProjTracking_achieved" name="ls_edit_ProjTracking_achieved" class="form-control" rows="1"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light-secondary rounded-pill" data-bs-dismiss="modal">
+                            <i class="bx bx-x d-block d-sm-none"></i><span class="d-none d-sm-block">Close</span>
+                        </button>
+                        <button type="submit" class="btn btn-primary rounded-pill ml-1">
+                            <i class="bx bx-check d-block d-sm-none"></i>
+                            <span class="d-none d-sm-block">Save</span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    <!--ProjTracking Edit modal -->
+    <!--ProjTracking delete modal -->
+    <div class="modal fade bd-example-modal" id="ls_delete_ProjTracking_modal">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary">
+                    <h5 class="modal-title white">
+                        Delete ProjTracking
+                    </h5>
+                    <button type="button" class="close text-white"
+                            data-bs-dismiss="modal" aria-label="Close">
+                        <i data-feather="x"></i>
+                    </button>
+                </div>
+                <form id="ls_delete_ProjTracking_modal_form" name="ls_delete_ProjTracking_modal_form" class="needs-validation" novalidate>
+                    <div class="modal-body">
+                        <input type="hidden" class="form-control" id="ls_delete_ProjTracking_id_hidden" name="ls_delete_ProjTracking_id_hidden">
+                        <p class="text-dark">Do you really want to delete this record? This process cannot be undone.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light-secondary rounded-pill" data-bs-dismiss="modal">
+                            <i class="bx bx-x d-block d-sm-none"></i><span class="d-none d-sm-block">Close</span>
+                        </button>
+                        <button type="submit" class="btn btn-danger rounded-pill ml-1">
+                            <i class="bx bx-check d-block d-sm-none"></i>
+                            <span class="d-none d-sm-block">Yes, Delete</span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade bd-example-modal" id="delete_File_modal">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary">
+                    <button type="button" class="close text-white"
+                            data-bs-dismiss="modal" aria-label="Close">
+                        <i data-feather="x"></i>
+                    </button>
+                </div>
+                <form id="delete_File_modal_form" name="delete_File_modal_form" class="needs-validation" novalidate>
+                    <div class="modal-body">
+                        <input type="hidden" class="form-control" id="delete_File_id_hidden" name="delete_File_id_hidden">
+                        <p class="text-dark">Do you really want to delete this record? This process cannot be undone.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light-secondary rounded-pill" data-bs-dismiss="modal">
+                            <i class="bx bx-x d-block d-sm-none"></i><span class="d-none d-sm-block">Close</span>
+                        </button>
+                        <button type="submit" class="btn btn-danger rounded-pill ml-1">
+                            <i class="bx bx-check d-block d-sm-none"></i>
+                            <span class="d-none d-sm-block">Yes, Delete</span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+
+</div>
+
+
+@section scripts{
+
+
+
+    <link href="~/content/assets/vendors/jquery-ui/jquery-ui.css" rel="stylesheet" />
+    <script src="~/Content/assets/vendors/jquery-ui/jquery-ui.js"></script>
+
+    <script src="~/WorkStations/Scripts/ls_ProjectStatusTracking.js"></script>
+
+    <script>
+        $("#WorkStations_li").addClass("active");
+        $("#WorkStations_ul").addClass("active");
+        $("#projectTracking").addClass("active");
+    </script>
+
+
+
+
+    <script type="text/javascript">
+
+        var tableToExcel = (function () {
+            var uri = 'data:application/vnd.ms-excel;base64,'
+                , template = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns = "http://www.w3.org/TR/REC-html40" ><head><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>{worksheet}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><meta http-equiv="content-type" content="text/plain; charset=UTF-8"/></head><body><table>{table}</table></body></html > '
+                , base64 = function (s) { return window.btoa(unescape(encodeURIComponent(s))) }
+                , format = function (s, c) { return s.replace(/{(\w+)}/g, function (m, p) { return c[p]; }) }
+
+            return function (table, name) {
+                if (!table.nodeType) table = document.getElementById(table)
+                var ctx = { worksheet: name || 'Worksheet', table: table.innerHTML }
+                window.location.href = uri + base64(format(template, ctx));
+
+                setTimeout(function () { window.URL.revokeObjectURL(uri); }, 5000);
+
+            }
+        })()
+
+    </script>
+
+}
+

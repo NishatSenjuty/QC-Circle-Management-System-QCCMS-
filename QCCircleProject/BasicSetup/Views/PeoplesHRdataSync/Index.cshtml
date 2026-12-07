@@ -1,0 +1,99 @@
+﻿@{
+    ViewBag.Title = "Sync PeoplesHR Data";
+}
+@section styles{
+
+}
+
+<div class="page-heading">
+    <section class="section">
+        <div class="section-body">
+            <div class="row">
+                <div class="col-12 col-sm-12 col-md-12 col-lg-12 col-xs-12">
+                    <div class="card shadow">
+
+                        <div class="card-header" style="background-color:#e0e0e0">
+                            <div class="row">
+                                <div class="col-12 col-md-6 order-md-1 order-last">
+                                    <h3>Sync PeoplesHR Data</h3>
+                                </div>
+                                <div class="col-12 col-md-6 order-md-2 order-first">
+                                    <div class="breadcrumb-header float-start float-lg-end">
+                                        <a class="btn btn-warning rounded-pill"
+                                           @*href="/Data/Peoples%20HR%20Excel%20Data%20Sample.xlsx"*@
+                                            href="@Url.Content("~/a/peoplesHRsync/demo-file")">Demo File</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-body">
+                            <br/>
+
+                            <!--File upload section start-->
+                            <div class="row align-items-end">
+                                <div class="col-12 col-md-8">
+                                    <div class="form-group">
+                                        <label for="Employee_file"><span class="text-danger">*</span> Employee File</label>
+                                        <input type="file" id="Employee_file" class="form-control" accept=".xlsx,.xls" />
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <div class="form-group">
+                                        <button id="btnPreview" type="button" class="btn btn-primary rounded-pill">Preview</button>
+                                        <button id="btnSync" type="button" class="btn btn-dark rounded-pill ml-1">Sync</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--File upload section end-->
+
+                            <h5 class="mt-3 mb-0">Employee List</h5>
+
+                            <div class="table-responsive mt-2">
+                                <table class="table table-striped table-hover" id="tblView">
+                                    <thead>
+                                        <tr>
+                                            <th>SL</th>
+                                            <th>Source</th>
+                                            <th>Company</th>
+                                            <th>Department</th>
+                                            <th>Employee ID</th>
+                                            <th>Full Name</th>
+                                            <th>Phone</th>
+                                            <th>Join Date</th>
+                                            <th>Status</th>
+                                            <th>Sync Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+
+                            <div class="row">
+                                <!--table spinner-->
+                                <div class="col-md-4">
+                                    <div class="text-center d-none" id="tableOverlayLoader">
+                                        <img src="~/Content/assets/vendors/svg-loaders/rings.svg" style="width: 3rem" alt="loading"><span style="font-weight: 700">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section scripts{
+
+    <script>
+        $("#BasicSetups_li").addClass("active");
+        $("#BasicSetups_ul").addClass("active");
+        $("#peoplesHRsync").addClass("active");
+    </script>
+
+    <script src="~/BasicSetup/Scripts/ls_syncPeoplesHR.js"></script>
+
+}
