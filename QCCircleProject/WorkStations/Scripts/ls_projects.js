@@ -117,6 +117,7 @@ $("#ls_add_project_btn").on("click", function () {
 
     $("#ls_add_EmpForTeam_modal").modal("show");
     $("#ls_add_EmpForTeam_modal_form").trigger("reset");
+    $("#ls_add_project_attachment").val("");
     $("#ls_add_EmpForTeam_modal_form").removeClass('was-validated');
 
     load_team_Company_for_dropdown_for_Add_modal();
@@ -1158,6 +1159,7 @@ function load_employee_table() {
     json = {
 
         CompanyId: $("#ls_filter_MachineList_Company").val() || -1,
+        LocationId: -1,
         DepartmentId: $("#ls_filter_Dept_pop").val() || -1,
         DesignationId: $("#ls_filter_Designation_pop").val() || -1,
         EmployeeId: $("#ls_filter_EmpId_pop").val(),
@@ -1800,6 +1802,7 @@ function show_projects_list(resp) {
             var memberInfo = [per.EmployeeId, per.Name, per.DesignationName, per.ContactNo]
                 .filter(function (x) { return x; })
                 .join(' - ');
+                if (per.TeamEmpActiveStatus === 0) memberInfo += ' (Inactive)';
             _collapse.append($("<div>").attr("class", "badge bg-info m-1").text(memberInfo));
         });
 
@@ -1848,7 +1851,7 @@ function show_projects_list(resp) {
                 //console.log("data_singular", value);
 
                 $("#ord_order_table_tbody_edit tr.added-item").remove();
-
+                $("#ls_edit_project_attachment").val("");
                 $("#ls_edit_EmpForTeam_modal").modal("show");
 
                 $("#ls_project_edit_name").data("ProTitleId", value.Id);
@@ -2187,6 +2190,7 @@ function load_employee_table1() {
     json = {
 
         CompanyId: $("#ls_filter_MachineList_Company_edit").val() || -1,
+        LocationId: -1,
         DepartmentId: $("#ls_filter_Dept_pop_edit").val() || -1,
         DesignationId: $("#ls_filter_Designation_pop_edit").val() || -1,
         EmployeeId: $("#ls_filter_EmpId_pop_edit").val(),

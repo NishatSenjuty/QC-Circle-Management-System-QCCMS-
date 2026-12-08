@@ -126,6 +126,10 @@ namespace QCCircleProject.Controllers
                 {
                     return Json(new { error = false, message = "Deleted Successfully." }, JsonRequestBehavior.AllowGet);
                 }
+                if (rowAffected == -4)
+                {
+                    return Json(new { error = false, message = "This employee has team or project history, so the record was kept and marked Inactive." }, JsonRequestBehavior.AllowGet);
+                }
                 else if (rowAffected == -3)
                 {
                     return Json(new { error = true, message = "ERROR! Invalid Request Detected. Deletation Unsuccessful." }, JsonRequestBehavior.AllowGet);

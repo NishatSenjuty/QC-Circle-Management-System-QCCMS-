@@ -459,6 +459,8 @@ function show_users_list(resp) {
 $("#add_user_btn").on("click", function () {
     $("#add_user_modal").modal("show");
     $("#users_add_modal_form").trigger("reset");
+    $("#users_add_modal_form").removeClass("was-validated");
+    $("#ls_country_permission_table_tbody").empty();
     $('.select2').trigger('change');
 });
 

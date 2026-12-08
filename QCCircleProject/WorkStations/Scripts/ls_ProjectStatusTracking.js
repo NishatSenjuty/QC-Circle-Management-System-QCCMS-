@@ -3,6 +3,7 @@
 $("#ls_add_ProjTracking_btn").on("click", function () {
     $("#ls_add_ProjTracking_modal").modal("show");
     $("#ls_add_ProjTracking_modal_form").trigger("reset");
+    $("#ls_add_project_attachment").val("");
     $("#ls_add_ProjTracking_modal_form").removeClass('was-validated');
 
     $("#ls_add_ProjTracking_Location").empty().append('<option value="-1">Select Location</option>');
@@ -894,6 +895,7 @@ function show_projectStausTracking_list(resp) {
                 //console.log(value);
 
                 $("#ls_edit_ProjTracking_modal_form").removeClass('was-validated');
+                $("#ls_edit_project_attachment").val("");
                 $("#ls_edit_ProjTracking_modal").modal("show");
 
                 var ec = TRK.edit;

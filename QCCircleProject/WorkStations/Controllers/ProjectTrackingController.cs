@@ -56,6 +56,8 @@ namespace QCCircleProject.WorkStations.Controllers
                 if (projectStatusTracking.ProjectActiveStatus != ActiveStatus.Active &&
                     projectStatusTracking.ProjectActiveStatus != ActiveStatus.Inactive)
                     return Json(new { error = true, message = "Please select Active Status." }, JsonRequestBehavior.AllowGet);
+                if (DateParse.IsEndBeforeStart(projectStatusTracking.StartDateStr, projectStatusTracking.EndDateStr))
+                    return Json(new { error = true, message = "End date cannot be before start date." }, JsonRequestBehavior.AllowGet);
 
                 var proj = dBcontext.ProjectMaster
                     .Where(p => p.Id == projectStatusTracking.ProjectMasterId && p.ProjectActiveStatus != ActiveStatus.IsDelete)
@@ -181,6 +183,8 @@ namespace QCCircleProject.WorkStations.Controllers
                         return Json(new { error = true, message = "Please select a Project." }, JsonRequestBehavior.AllowGet);
                     if (projectStatusTracking.SectionId <= 0)
                         return Json(new { error = true, message = "Please select a Section." }, JsonRequestBehavior.AllowGet);
+                    if (DateParse.IsEndBeforeStart(projectStatusTracking.StartDateStr, projectStatusTracking.EndDateStr))
+                        return Json(new { error = true, message = "End date cannot be before start date." }, JsonRequestBehavior.AllowGet);
 
 
                     var proj = dBcontext.ProjectMaster

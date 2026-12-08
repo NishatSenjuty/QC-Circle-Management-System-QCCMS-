@@ -24,7 +24,7 @@ namespace QCCircleProject.WorkStations.Controllers
             {
                 return Redirect("~/admin/sign_in");
             }
-            if (!MySession.Current.NavList.Contains("projects")) 
+            if (!MySession.Current.NavList.Contains("projects"))
             {
                 return Json(new { error = true, message = "Invalid request detected! You are not authorized to access." }, JsonRequestBehavior.AllowGet);
             }
@@ -119,34 +119,15 @@ namespace QCCircleProject.WorkStations.Controllers
             using (QCCircleProjectDBcontext dBcontext = new QCCircleProjectDBcontext())
             {
 
-                if (projectMaster.CompanyId <= 0 || projectMaster.TeamId <= 0 || projectMaster.DepartmentId <= 0 ||
-    string.IsNullOrWhiteSpace(projectMaster.ProjectTitle))
+                string problem = CheckProject(projectMaster, dBcontext);
+                if (problem != null)
                 {
-                    return Json(new { error = true, message = "Company, Team, Department and Project Title are required." }, JsonRequestBehavior.AllowGet);
-                }
-                projectMaster.ProjectTitle = projectMaster.ProjectTitle.Trim();
-
-                if (projectMaster.ProjectDetailses == null || projectMaster.ProjectDetailses.Count == 0 ||
-                    projectMaster.ProjectDetailses.Any(d => string.IsNullOrWhiteSpace(d.EmployeeId)))
-                {
-                    return Json(new { error = true, message = "Please add at least one team member." }, JsonRequestBehavior.AllowGet);
-                }
-                if (projectMaster.ProjectDetailses.GroupBy(d => d.EmployeeId).Any(g => g.Count() > 1))
-                {
-                    return Json(new { error = true, message = "Duplicate employee found in the project." }, JsonRequestBehavior.AllowGet);
-                }
-
-                if (!dBcontext.TeamMasters.Any(t => t.Id == projectMaster.TeamId && t.CompanyId == projectMaster.CompanyId && t.TeamActiveStatus != ActiveStatus.IsDelete))
-                {
-                    return Json(new { error = true, message = "Selected team does not belong to the selected company." }, JsonRequestBehavior.AllowGet);
-                }
-
-                if (dBcontext.ProjectMaster.Any(p => p.Id != projectMaster.Id && p.ProjectTitle == projectMaster.ProjectTitle && p.ProjectActiveStatus != ActiveStatus.IsDelete))
-                {
-                    return Json(new { error = true, message = "A project with this name already exists." }, JsonRequestBehavior.AllowGet);
+                    return Json(new { error = true, message = problem }, JsonRequestBehavior.AllowGet);
                 }
 
                 projectMaster.InsertedBy = MySession.Current.UserNo;
+
+                var savedFiles = new List<string>();
 
                 using (var dbTransaction = dBcontext.Database.BeginTransaction())
                 {
@@ -170,49 +151,7 @@ namespace QCCircleProject.WorkStations.Controllers
                         }
 
 
-                        if (Request.Files.Count > 0)
-                        {
-                            Project_FilesAtt project_FilesAtt = new Project_FilesAtt();
-                            project_FilesAtt.ProjectMasterId = projectMaster.Id;
-
-                            try
-                            {
-                                if (projectMaster.Id <= 0)
-                                {
-                                    throw new Exception("Saving project status tracking failed.");
-                                }
-
-                                for (int i = 0; i < Request.Files.Count; i++)
-                                {
-                                    if (Request.Files.AllKeys[i] == "Files")
-                                    {
-                                        HttpPostedFileBase files = Request.Files[i];
-                                        project_FilesAtt.FileName = "Files";
-                                        project_FilesAtt.InsertedBy = MySession.Current.UserNo;
-                                        project_FilesAtt.UpdatedBy = MySession.Current.UserNo;
-
-                                        project_FilesAtt = SaveOrderFile(files, project_FilesAtt);
-
-                                        if (project_FilesAtt == null || project_FilesAtt.ProjectMasterId <= 0)
-                                        {
-                                            throw new Exception("File saving failed.");
-                                        }
-
-                                        int rowAffected = projectGateway.AddProjectFile(project_FilesAtt, dBcontext);
-
-                                        if (rowAffected <= 0)
-                                        {
-                                            throw new Exception("File information saving failed.");
-                                        }
-                                    }
-                                }
-                            }
-                            catch (Exception ex)
-                            {
-
-                            }
-                        }
-
+                        SaveAttachments(projectMaster.Id, MySession.Current.UserNo, dBcontext, savedFiles);
 
 
                         foreach (ProjectDetails orderQuantity in orderQuantities)
@@ -224,10 +163,6 @@ namespace QCCircleProject.WorkStations.Controllers
                             .Where(e => e.EmployeeId == orderQuantity.EmployeeId)
                             .Select(e => e.Id)
                             .FirstOrDefault();
-                            if (autoId == 0)
-                            {
-                                return Json(new { error = true, message = "Invalid Employee ID." }, JsonRequestBehavior.AllowGet);
-                            }
                             orderQuantity.EmpUserId = autoId;
 
 
@@ -245,6 +180,7 @@ namespace QCCircleProject.WorkStations.Controllers
                     catch (Exception ex)
                     {
                         dbTransaction.Rollback();
+                        DeleteSavedFiles(savedFiles);
                         return Json(new { error = true, message = "Oops! Saving failed. Please try again later. " + ex.Message }, JsonRequestBehavior.AllowGet);
 
                     }
@@ -253,7 +189,147 @@ namespace QCCircleProject.WorkStations.Controllers
         }
 
 
-        public Project_FilesAtt SaveOrderFile(HttpPostedFileBase file, Project_FilesAtt project_FilesAtt)
+        // Rules shared by Add and Update. Returns null when the project is fine.
+        private string CheckProject(ProjectMaster projectMaster, QCCircleProjectDBcontext dBcontext)
+        {
+            if (projectMaster.CompanyId <= 0 || projectMaster.TeamId <= 0 || projectMaster.DepartmentId <= 0 ||
+                string.IsNullOrWhiteSpace(projectMaster.ProjectTitle))
+            {
+                return "Company, Team, Department and Project Title are required.";
+            }
+            projectMaster.ProjectTitle = projectMaster.ProjectTitle.Trim();
+
+            if (projectMaster.ProjectDetailses == null || projectMaster.ProjectDetailses.Count == 0 ||
+                projectMaster.ProjectDetailses.Any(d => string.IsNullOrWhiteSpace(d.EmployeeId)))
+            {
+                return "Please add at least one team member.";
+            }
+            if (projectMaster.ProjectDetailses.GroupBy(d => d.EmployeeId).Any(g => g.Count() > 1))
+            {
+                return "Duplicate employee found in the project.";
+            }
+            foreach (ProjectDetails detail in projectMaster.ProjectDetailses)
+            {
+                if (!dBcontext.EmplyeeInformations.Any(e => e.EmployeeId == detail.EmployeeId))
+                {
+                    return "Invalid Employee ID.";
+                }
+            }
+
+            if (DateParse.IsEndBeforeStart(projectMaster.StartDateStr, projectMaster.EndDateStr))
+            {
+                return "End date cannot be before start date.";
+            }
+
+            // An old project may keep its team even if that team was deleted later.
+            bool sameTeam = dBcontext.ProjectMaster.Any(p => p.Id == projectMaster.Id &&
+                p.TeamId == projectMaster.TeamId && p.CompanyId == projectMaster.CompanyId);
+            if (!sameTeam && !dBcontext.TeamMasters.Any(t => t.Id == projectMaster.TeamId &&
+                t.CompanyId == projectMaster.CompanyId && t.TeamActiveStatus != ActiveStatus.IsDelete))
+            {
+                return "Selected team does not belong to the selected company.";
+            }
+
+            // Titles are unique in the database, so deleted projects count too.
+            var otherStatus = dBcontext.ProjectMaster
+                .Where(p => p.Id != projectMaster.Id && p.ProjectTitle == projectMaster.ProjectTitle)
+                .Select(p => (ActiveStatus?)p.ProjectActiveStatus)
+                .FirstOrDefault();
+            if (otherStatus == ActiveStatus.IsDelete)
+            {
+                return "A deleted project already used this name. Please choose a different name.";
+            }
+            if (otherStatus != null)
+            {
+                return "A project with this name already exists.";
+            }
+
+            return null;
+        }
+
+        // Members are never deleted. Anyone taken off the project is kept and marked Inactive.
+        private void SaveMembersKeepingHistory(int projectMasterId, List<ProjectDetails> posted, int userNo, QCCircleProjectDBcontext dBcontext)
+        {
+            ProjectGateway projectGateway = new ProjectGateway();
+            var saved = dBcontext.ProjectDetailses.Where(x => x.ProjectMasterId == projectMasterId).ToList();
+            var stillListed = new List<ProjectDetails>();
+
+            foreach (ProjectDetails member in posted)
+            {
+                var ids = dBcontext.EmplyeeInformations
+                    .Where(e => e.EmployeeId == member.EmployeeId)
+                    .Select(e => e.Id)
+                    .ToList();
+                var row = saved.FirstOrDefault(x => ids.Contains(x.EmpUserId));
+
+                if (row == null)
+                {
+                    member.EmpUserId = ids.First();
+                    member.ProjectMasterId = projectMasterId;
+                    member.InsertedBy = userNo;
+                    member.UpdatedBy = userNo;
+                    if (projectGateway.AddProjectDetEntry(member, dBcontext) <= 0)
+                        throw new Exception("Member information saving failed.");
+                }
+                else
+                {
+                    row.TeamEmpActiveStatus = member.TeamEmpActiveStatus;
+                    row.UpdatedBy = userNo;
+                    row.UpdatedDateTime = DateTime.Now;
+                    stillListed.Add(row);
+                }
+            }
+
+            foreach (var row in saved.Where(x => !stillListed.Contains(x) && x.TeamEmpActiveStatus != ActiveStatus.Inactive))
+            {
+                row.TeamEmpActiveStatus = ActiveStatus.Inactive;
+                row.UpdatedBy = userNo;
+                row.UpdatedDateTime = DateTime.Now;
+            }
+        }
+
+        // Saves every posted attachment. Throws if any of them fails, so the caller can roll back.
+        private void SaveAttachments(int projectMasterId, int userNo, QCCircleProjectDBcontext dBcontext, List<string> savedFiles)
+        {
+            ProjectGateway projectGateway = new ProjectGateway();
+
+            for (int i = 0; i < Request.Files.Count; i++)
+            {
+                if (Request.Files.AllKeys[i] != "Files")
+                    continue;
+
+                HttpPostedFileBase file = Request.Files[i];
+                if (file == null || file.ContentLength <= 0)
+                    throw new Exception("An attachment is empty.");
+
+                Project_FilesAtt attachment = SaveOrderFile(file, new Project_FilesAtt
+                {
+                    ProjectMasterId = projectMasterId,
+                    InsertedBy = userNo,
+                    UpdatedBy = userNo
+                });
+                if (attachment == null)
+                    throw new Exception("Attachment could not be saved: " + Path.GetFileName(file.FileName));
+
+                savedFiles.Add(Server.MapPath(attachment.location));
+
+                if (projectGateway.AddProjectFile(attachment, dBcontext) <= 0)
+                    throw new Exception("Attachment could not be saved: " + Path.GetFileName(file.FileName));
+            }
+        }
+
+        // Removes files written to disk when the database change was rolled back.
+        private static void DeleteSavedFiles(List<string> paths)
+        {
+            foreach (string path in paths)
+            {
+                try { System.IO.File.Delete(path); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        private Project_FilesAtt SaveOrderFile(HttpPostedFileBase file, Project_FilesAtt project_FilesAtt)
         {
             try
             {
@@ -288,7 +364,7 @@ namespace QCCircleProject.WorkStations.Controllers
 
         [HttpPost]
         public ActionResult ShowProject(
-                     int CompanyId, 
+                     int CompanyId,
                      string EmployeeId,
                      int ProjectId,
                      int TeamId,
@@ -434,6 +510,14 @@ namespace QCCircleProject.WorkStations.Controllers
 
                 using (QCCircleProjectDBcontext dBcontext = new QCCircleProjectDBcontext())
                 {
+                    string problem = CheckProject(projectMaster, dBcontext);
+                    if (problem != null)
+                    {
+                        return Json(new { error = true, message = problem }, JsonRequestBehavior.AllowGet);
+                    }
+
+                    var savedFiles = new List<string>();
+
                     using (var dbTransaction = dBcontext.Database.BeginTransaction())
                     {
                         try
@@ -456,41 +540,9 @@ namespace QCCircleProject.WorkStations.Controllers
                                 throw new Exception("Information updating failed.");
                             }
 
-                            if (Request.Files.Count > 0)
-                            {
-                                HandleFileAttachments(Request.Files, projectMaster.Id, MySession.Current.UserNo, dBcontext);
-                            }
+                            SaveAttachments(projectMaster.Id, MySession.Current.UserNo, dBcontext, savedFiles);
 
-                            var details = dBcontext.ProjectDetailses.Where(x => x.ProjectMasterId == projectMaster.Id).ToList();
-                            dBcontext.ProjectDetailses.RemoveRange(details); //details delete
-                            int rowAffected2 = dBcontext.SaveChanges();
-                            if (rowAffected2 < 1)
-                            {
-                                throw new Exception("Information updating failed.");
-                            }
-
-                            foreach (ProjectDetails orderQuantity in orderQuantities)
-                            {
-                                int autoId = dBcontext.EmplyeeInformations
-                                    .Where(e => e.EmployeeId == orderQuantity.EmployeeId)
-                                    .Select(e => e.Id)
-                                    .FirstOrDefault();
-
-                                if (autoId == 0)
-                                {
-                                    return Json(new { error = true, message = "Invalid Employee ID." }, JsonRequestBehavior.AllowGet);
-                                }
-                                orderQuantity.EmpUserId = autoId;
-                                orderQuantity.InsertedBy = MySession.Current.UserNo;
-                                orderQuantity.UpdatedBy = MySession.Current.UserNo;
-                                orderQuantity.ProjectMasterId = projectMaster.Id;
-
-                                int rowAffected = projectGateway.AddProjectDetEntry(orderQuantity, dBcontext);
-                                if (rowAffected <= 0)
-                                {
-                                    throw new Exception("Order Quantity information saving failed.");
-                                }
-                            }
+                            SaveMembersKeepingHistory(projectMaster.Id, orderQuantities, MySession.Current.UserNo, dBcontext);
 
                             dBcontext.SaveChanges();
 
@@ -501,7 +553,8 @@ namespace QCCircleProject.WorkStations.Controllers
                         catch (Exception ex)
                         {
                             dbTransaction.Rollback();
-                            return Json(new { error = true, message = "Oops! Project tracking is not saved. " + ex.Message }, JsonRequestBehavior.AllowGet);
+                            DeleteSavedFiles(savedFiles);
+                            return Json(new { error = true, message = "Oops! Project is not saved. " + ex.Message }, JsonRequestBehavior.AllowGet);
                         }
                     }
                 }
@@ -511,60 +564,6 @@ namespace QCCircleProject.WorkStations.Controllers
                 return Json(new { error = true, message = "An unexpected error occurred. " + ex.Message }, JsonRequestBehavior.AllowGet);
             }
         }
-
-
-        private void HandleFileAttachments(HttpFileCollectionBase files, int ProjectMasterId, int userNo, QCCircleProjectDBcontext dBcontext)
-        {
-
-            if (Request.Files.Count == 0)
-            {
-                Project_FilesAtt project_FilesAtt = new Project_FilesAtt();
-                dBcontext.Entry(project_FilesAtt).Property("location").IsModified = false;
-
-            }
-
-            if (Request.Files.Count > 0)
-            {
-                for (int i = 0; i < files.Count; i++)
-                {
-                    if (files.AllKeys[i] == "Files")
-                    {
-                        HttpPostedFileBase file = files[i];
-
-                        Project_FilesAtt fileAttachment = new Project_FilesAtt
-                        {
-                            ProjectMasterId = ProjectMasterId,
-                            FileName = "Files",
-                            InsertedBy = userNo,
-                            UpdatedBy = userNo
-                        };
-
-                        try
-                        {
-                            fileAttachment = SaveOrderFile(file, fileAttachment);
-
-                            if (fileAttachment == null || fileAttachment.ProjectMasterId <= 0)
-                            {
-                                throw new Exception("File saving failed.");
-                            }
-
-                            ProjectGateway projectGateway = new ProjectGateway();
-                            int rowAffected = projectGateway.AddProjectMFile1(fileAttachment, dBcontext);
-
-                            if (rowAffected <= 0)
-                            {
-                                throw new Exception("File information saving failed.");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                        }
-                    }
-                }
-
-            }
-        }
-
 
 
         public ActionResult DeleteProject(int? Id)

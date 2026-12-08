@@ -9,6 +9,7 @@ namespace QCCircleProject
         {
             filters.Add(new HandleErrorAttribute());
             filters.Add(new QCCircleProject.Utilities.ActiveUserFilter());
+            filters.Add(new QCCircleProject.Utilities.LargeJsonFilter());
         }
     }
 }

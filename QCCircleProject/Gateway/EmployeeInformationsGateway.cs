@@ -194,9 +194,14 @@ namespace QCCircleProject.Gateway
                     return -3;
                 }
 
-                //searched_EmpInfo.ActiveStatus = ActiveStatus.IsDelete;
-
-                //dBcontext.Entry(searched_EmpInfo).CurrentValues.SetValues(searched_EmpInfo);
+                if (dBcontext.TeamDetailses.Any(t => t.EmpUserId == Id) ||
+                    dBcontext.ProjectDetailses.Any(p => p.EmpUserId == Id))
+                {
+                    searched_EmpInfo.ActiveStatus = ActiveStatus.Inactive;
+                    searched_EmpInfo.UpdatedDateTime = DateTime.Now;
+                    dBcontext.SaveChanges();
+                    return -4;
+                }
 
                 dBcontext.EmplyeeInformations.Remove(searched_EmpInfo);
                 return dBcontext.SaveChanges();

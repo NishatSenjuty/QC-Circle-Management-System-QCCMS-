@@ -392,6 +392,7 @@
     <Compile Include="Utilities\InputText.cs" />
     <Compile Include="Utilities\BaseClassUtility.cs" />
     <Compile Include="Utilities\DateParse.cs" />
+    <Compile Include="Utilities\LargeJsonFilter.cs" />
     <Compile Include="Utilities\MySession.cs" />
     <Compile Include="Utilities\RequstStatus.cs" />
     <Compile Include="Utilities\SecurePaswwordHasher.cs" />
@@ -400,6 +401,7 @@
     <Compile Include="WorkStations\Controllers\CompititionController.cs" />
     <Compile Include="WorkStations\Controllers\EmployeeInformationsController.cs" />
     <Compile Include="WorkStations\Controllers\ProjectController.cs" />
+    <Compile Include="WorkStations\Controllers\ProjectController1.cs" />
     <Compile Include="WorkStations\Controllers\ProjectTrackingController.cs" />
     <Compile Include="WorkStations\Controllers\TeamController.cs" />
   </ItemGroup>

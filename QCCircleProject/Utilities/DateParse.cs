@@ -17,5 +17,12 @@ namespace QCCircleProject.Utilities
                   out parsedDate);
             return parsedDate;
         }
+
+        public static bool IsEndBeforeStart(string start, string end)
+        {
+            DateTime startDate = start.StringToDateTime();
+            DateTime endDate = end.StringToDateTime();
+            return startDate != DateTime.MinValue && endDate != DateTime.MinValue && endDate < startDate;
+        }
     }
 }

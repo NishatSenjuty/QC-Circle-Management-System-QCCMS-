@@ -460,7 +460,7 @@ function load_compititions_table() {
         OrganizerId: $("#ls_filter_compit_org").val() || -1,
         //TeamId: $("#ls_compit_filter_teamName").val() || -1,
         CompitionActiveStatus: $("#ls_compit_filter_status").val(),
-        limit: 10 
+        limit: $("#ls_filter_limit").val() || 10
     };
 
     //console.log("testjson", json);

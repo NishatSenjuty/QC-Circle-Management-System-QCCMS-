@@ -46,13 +46,18 @@ namespace QCCircleProject.Gateway
         {
             try
             {
-                var compititions = dBcontext.CompititionsMasters.OrderByDescending(lo => lo.Id)
+                var query = dBcontext.CompititionsMasters.OrderByDescending(lo => lo.Id)
                       .Where(x => x.OrganizerId == OrganizerId || OrganizerId == -1)
                       .Where(x => x.CompitionActiveStatus == (ActiveStatus)CompitionActiveStatus || CompitionActiveStatus == -1)
-                      .Where(Mch => Mch.CompitionActiveStatus != ActiveStatus.IsDelete)
+                      .Where(Mch => Mch.CompitionActiveStatus != ActiveStatus.IsDelete);
 
-                     .Take(limit)
-                 .Select(co => new
+                    if (limit > 0)
+                    {
+                        query = query.Take(limit);
+                    }
+
+                    var compititions = query
+                     .Select(co => new
                  {
                      co.Id,
                      co.OrganizerId,
