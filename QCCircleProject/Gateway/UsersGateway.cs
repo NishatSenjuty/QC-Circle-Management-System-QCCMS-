@@ -228,6 +228,13 @@ namespace QCCircleProject.Gateway
                 currentUser.Email = user.Email;
                 currentUser.ContactNo = user.ContactNo;
                 currentUser.UserRoleId = user.UserRoleId;
+
+                // A reactivated user starts again with no failed login attempts
+                if (user.UserStatus == UserStatus.active && currentUser.UserStatus != UserStatus.active)
+                {
+                    var oldAttempts = DbContext.LoginAttempt.Where(a => a.UserNo == user.UserNo).ToList();
+                    DbContext.LoginAttempt.RemoveRange(oldAttempts);
+                }
                 currentUser.UserStatus = user.UserStatus;
 
                 DbContext.Entry(currentUser).State = EntityState.Modified;

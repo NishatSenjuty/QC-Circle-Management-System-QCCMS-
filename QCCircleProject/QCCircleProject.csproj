@@ -388,6 +388,8 @@
     <Compile Include="Users\Controllers\ForgotPasswordsController.cs" />
     <Compile Include="Users\Controllers\UsersController.cs" />
     <Compile Include="Utilities\ActiveStatus.cs" />
+    <Compile Include="Utilities\ActiveUserFilter.cs" />
+    <Compile Include="Utilities\InputText.cs" />
     <Compile Include="Utilities\BaseClassUtility.cs" />
     <Compile Include="Utilities\DateParse.cs" />
     <Compile Include="Utilities\MySession.cs" />

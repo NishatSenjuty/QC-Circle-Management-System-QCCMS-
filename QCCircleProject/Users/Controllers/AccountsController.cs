@@ -16,6 +16,8 @@ namespace QCCircleProject.Users.Controllers
 {
     public class QCCircleProjectController : Controller
     {
+        private const int MaxFailedLogins = 3;
+
         // GET: QCCircleProject
         [Route("")]
         [Route("admin/sign_in")]
@@ -44,9 +46,9 @@ namespace QCCircleProject.Users.Controllers
         {
             string username = loginCollection["username"];
             string password = loginCollection["password"];
-            string browser = loginCollection["browser"];
-            string operatingSystem = loginCollection["operatingSystem"];
-            string ipAddress = loginCollection["ipAddress"];
+            string browser = InputText.Limit(loginCollection["browser"], 55);
+            string operatingSystem = InputText.Limit(loginCollection["operatingSystem"], 55);
+            string ipAddress = InputText.Limit(loginCollection["ipAddress"], 25);
             string email = loginCollection["email"];
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
@@ -161,16 +163,9 @@ namespace QCCircleProject.Users.Controllers
                 UsersGateway usersGateway = new UsersGateway();
                 var user = usersGateway.GetUserInfoByUsername(username, dbContext);
                 int userNo = Convert.ToInt16(user.UserNo);
-                var CheckUser = dbContext.LoginAttempt.Where(w => w.UserNo == userNo).FirstOrDefault();
-
                 var logCount = dbContext.LoginAttempt.Where(w => w.UserNo == userNo).ToList();             
 
                 int AttemptNo = logCount.Count();
-                DateTime StartDate = Convert.ToDateTime("01/01/1900 00:00:00");
-                DateTime EndDate = Convert.ToDateTime("01/01/1900 00:00:00");
-                int TotMin = 0;
-                int TotSecond = 0;
-
                 var loginAttempt = new LoginAttempt();
                 loginAttempt.UserNo = userNo;
                 loginAttempt.AttemptType = "Login";
@@ -182,50 +177,35 @@ namespace QCCircleProject.Users.Controllers
                 dbContext.LoginAttempt.Add(loginAttempt);
                 dbContext.SaveChanges();
 
-                if ((AttemptNo + 1) > 2)
+                // Ban on the number of failures, however quickly they happen
+                if ((AttemptNo + 1) >= MaxFailedLogins)
                 {
-                    var LogCount1 = dbContext.LoginAttempt.Where(w => w.UserNo == userNo).ToList();
-                    StartDate = LogCount1.OrderBy(o => o.LoginDateTime).FirstOrDefault().LoginDateTime; // order by asc first data
-                    EndDate = LogCount1.OrderByDescending(o => o.LoginDateTime).FirstOrDefault().LoginDateTime;  // order by desc last data
-                    TimeSpan TotTime = EndDate.Subtract(StartDate);
-                    TimeSpan GetTotal = TotTime;
-                    int GetHour = Convert.ToInt32((Convert.ToDateTime("01/01/1900 " + GetTotal)).ToString("%H"));
-                    int GetMin = Convert.ToInt32((Convert.ToDateTime("01/01/1900 " + GetTotal)).ToString("%m"));
-                    int GetSec = Convert.ToInt32((Convert.ToDateTime("01/01/1900 " + GetTotal)).ToString("%s"));
-                    TotSecond = ((GetHour * 60*60) + GetMin*60+ GetSec);
-                    TotMin = TotSecond / 60;
+                    var userInfoCheck = dbContext.Users.Where(w => w.UserNo == userNo).FirstOrDefault();
+                    userInfoCheck.UserStatus = UserStatus.banned;
+                    dbContext.SaveChanges();
+
+                    var user1 = usersGateway.GetUserInfoByUsername(username, dbContext);
+
+                    String email1 = user1.Email;
+                    String FullName = user1.FullName;
+
+                    var emailSend = new User();
+
+                    emailSend.FullName = "Test";
+                    emailSend.UserName= "Hello";
+                    emailSend.PassPhrase = "Password";
 
 
-                    if (TotMin >1)
+                    int emailFlag = emailSend.SendEmail(email1, FullName, "Have a good day!");
+                    try
                     {
-
-                        var userInfoCheck = dbContext.Users.Where(w => w.UserNo == userNo).FirstOrDefault();
-                        userInfoCheck.UserStatus = UserStatus.banned;
-                        dbContext.SaveChanges();
-
-                        var user1 = usersGateway.GetUserInfoByUsername(username, dbContext);
-
-                        String email1 = user1.Email;
-                        String FullName = user1.FullName;
-
-                        var emailSend = new User();
-
-                        emailSend.FullName = "Test";
-                        emailSend.UserName= "Hello";
-                        emailSend.PassPhrase = "Password";
-
-
-                        int emailFlag = emailSend.SendEmail(email1, FullName, "Have a good day!");
-                        try
+                        if (emailFlag <= 0)
                         {
-                            if (emailFlag <= 0)
-                            {
-                                throw new Exception();
-                            }
+                            throw new Exception();
                         }
-                        catch { }
-                        return Json(new { error = true, message = "You are banned from the system. Please contact the administrator." }, JsonRequestBehavior.AllowGet);
-                   }
+                    }
+                    catch { }
+                    return Json(new { error = true, message = "You are banned from the system. Please contact the administrator." }, JsonRequestBehavior.AllowGet);
                 }
             }
                 return Json(new { error = true, message = "You have entered invalid credentials. Please try again with valid credentials.<br/><b>Warning:</b> if you enter invalid password many times, you will be <b>banned</b> from the system." }, JsonRequestBehavior.AllowGet);

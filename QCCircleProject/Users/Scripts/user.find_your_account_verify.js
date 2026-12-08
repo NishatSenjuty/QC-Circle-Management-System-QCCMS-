@@ -29,15 +29,17 @@ var find_ip = "";
 //    }
 //    else {
 
-$("#user_sign_up_form").submit(function (e) {
+$("#user_sign_up_form").on("submit", function (e) {
+    e.preventDefault();
     if ($('#user_sign_up_form')[0].checkValidity() === false) {
         e.stopPropagation();
+    } else {
+        grecaptcha.execute();
     }
+});
 
-    else {
-        e.preventDefault();
-
-        let token = '';
+// Called by reCAPTCHA (data-callback on the page) with the token
+function user_sign_up(token) {
 
         var json = {
             verificationCode: $("#verificationCode").val(),
@@ -65,9 +67,10 @@ $("#user_sign_up_form").submit(function (e) {
                 }
             },
             error: function (a, b, err) {
+                grecaptcha.reset();
                 iziToast.error({
                     title: 'Error!',
-                    message: resp.message,
+                    message: 'Something went wrong. Please try again.',
                     position: 'bottomRight'
                 });
             },
@@ -84,7 +87,6 @@ $("#user_sign_up_form").submit(function (e) {
         });
 
     }
-});
 
 
 $.getJSON('https://api.ipify.org?format=jsonp&callback=?', function (data) {

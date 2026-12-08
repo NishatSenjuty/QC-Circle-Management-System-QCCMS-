@@ -158,7 +158,7 @@ function user_sign_up(token) {
             error: function (a, b, err) {
                 iziToast.error({
                     title: 'Error!',
-                    message: resp.message,
+                    message: 'Something went wrong. Please try again.',
                     position: 'bottomRight'
                 });
             },

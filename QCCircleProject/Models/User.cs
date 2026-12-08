@@ -1,5 +1,6 @@
 ﻿using QCCircleProject.Utilities;
 using System;
+using System.Configuration;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -62,12 +63,14 @@ namespace QCCircleProject.Models
         {
             try
             {
-                SmtpClient mySmtpClient = new SmtpClient("mail.urmigroup.net");
+                SmtpClient mySmtpClient = new SmtpClient(ConfigurationManager.AppSettings["SmtpHost"]);
 
                 // set smtp-client with basicAuthentication
                 mySmtpClient.UseDefaultCredentials = false;
                 System.Net.NetworkCredential basicAuthenticationInfo = new
-                   System.Net.NetworkCredential("no_reply", "#007!@$hAh@!N");
+                   System.Net.NetworkCredential(
+                       ConfigurationManager.AppSettings["SmtpUser"],
+                       ConfigurationManager.AppSettings["SmtpPassword"]);
                 mySmtpClient.Credentials = basicAuthenticationInfo;
 
                 // add from,to mailaddresses
@@ -189,7 +192,7 @@ namespace QCCircleProject.Models
         {
             try
             {
-                SmtpClient mySmtpClient = new SmtpClient("192.168.21.31");
+                SmtpClient mySmtpClient = new SmtpClient(ConfigurationManager.AppSettings["SmtpResetHost"]);
 
                 //SmtpClient mySmtpClient = new SmtpClient("mail.urmigroup.net");
                 //SmtpClient mySmtpClient = new SmtpClient("192.168.21.30");
@@ -198,7 +201,9 @@ namespace QCCircleProject.Models
                 // set smtp-client with basicAuthentication
                 mySmtpClient.UseDefaultCredentials = false;
                 System.Net.NetworkCredential basicAuthenticationInfo = new
-                   System.Net.NetworkCredential("no_reply", "#007!@$hAh@!N");
+                   System.Net.NetworkCredential(
+                       ConfigurationManager.AppSettings["SmtpUser"],
+                       ConfigurationManager.AppSettings["SmtpPassword"]);
                 mySmtpClient.Credentials = basicAuthenticationInfo;
 
                 // add from,to mailaddresses

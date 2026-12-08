@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Web;
 using System.Web.Mvc;
 
@@ -14,6 +15,11 @@ namespace QCCircleProject.Users.Controllers
 {
     public class ForgotPasswordsController : Controller
     {
+        private const int CodeLifetimeMinutes = 10;
+        private const int MaxCodeAttempts = 5;
+        private const int MaxCodeRequests = 3;
+        private const int CodeRequestWindowMinutes = 15;
+
         // GET: ForgotPasswords
         [Route("acc/forgot_password")]
         public ActionResult FindYourAccount()
@@ -27,106 +33,71 @@ namespace QCCircleProject.Users.Controllers
         [HttpPost]
         public JsonResult FindYourQCCircleProjectendMail(FormCollection loginCollection)
         {
-            string response = loginCollection["response"];
-            //string secretKey = System.Web.Configuration.WebConfigurationManager.AppSettings["recaptchaSecretkey"];
-            //var client = new WebClient();
-            //var result = client.DownloadString(string.Format("https://www.google.com/recaptcha/api/siteverify?secret={0}&response={1}", secretKey, response));
-            //var obj = JObject.Parse(result);
-            //var status = (bool)obj.SelectToken("success");
-            //if (!status)
-            //{
-            //    return Json(new { error = true, message = "Your response to the recapcha appears to be invalid!" }, JsonRequestBehavior.AllowGet);
-            //}
+            if (!IsCaptchaValid(loginCollection["response"]))
+            {
+                return Fail("Your response to the recaptcha appears to be invalid!");
+            }
 
-            string browser = loginCollection["browser"];
-            string operatingSystem = loginCollection["operatingSystem"];
-            string ipAddress = loginCollection["ipAddress"];
-
-            string[] splitedEmail = loginCollection["Email"].Split(new string[] { "@" }, StringSplitOptions.None);
-
-            string email = loginCollection["Email"];
-
-            //if (splitedEmail[1] != "urmigroup.net" || string.IsNullOrEmpty(email))
-            //{
-            //    return Json(new { error = true, message = "Please give the information properly." }, JsonRequestBehavior.AllowGet);
-            //}
+            string email = (loginCollection["Email"] ?? "").Trim();
+            if (email.Length == 0)
+            {
+                return Fail("Please give the information properly.");
+            }
 
             using (var dbContext = new QCCircleProjectDBcontext())
             {
                 UsersGateway usersGateway = new UsersGateway();
-                bool isExistUsername = usersGateway.IsExistsEmail(email, dbContext);
-                if (isExistUsername)
+                if (!usersGateway.IsExistsEmail(email, dbContext))
                 {
-                    SecurePaswwordHasher securePasswordHasher = new SecurePaswwordHasher();
-                    using (var dbContextTransaction = dbContext.Database.BeginTransaction())
-                    {
-                        try
-                        {
-                            Random generator = new Random();
-                            String verificationCode = generator.Next(0, 1000000).ToString("D6");
-
-                            User user = new User();
-                            int emailFlag = user.SendPasswordChangeEmail(email, splitedEmail[0], verificationCode);
-                            if (emailFlag <= 0)
-                            {
-                                throw new Exception();
-                            }
-
-                            var getUser = usersGateway.GetUserInfoByEmail(email, dbContext);
-                            if (getUser == null)
-                            {
-                                return Json(new { error = true, message = "Invalid request detected!" }, JsonRequestBehavior.AllowGet);
-                            }
-                            if (getUser.UserRoleId <= 0)
-                            {
-                                return Json(new { error = true, message = "Access is denied! User Role is not allocated" }, JsonRequestBehavior.AllowGet);
-
-                            }
-
-                            MySession.Current.PasswordChangeVerificationCode = verificationCode;
-                            MySession.Current.UserStatus = getUser.UserStatus;
-                            MySession.Current.PasswordChangeStatus = PasswordChangeStatus.NotVerified;
-                            MySession.Current.UserDisplayName = getUser.FullName.Split()[0];
-                            MySession.Current.UserName = getUser.UserName;
-                            MySession.Current.UserNo = getUser.UserNo;
-                            MySession.Current.Email = getUser.Email;
-
-                            MySession.Current.UserRoleId = getUser.UserRoleId;
-                            MySession.Current.RoleTitle = getUser.UserRoleTitle;
-
-
-                            SessionHistory mySessionHistory = new SessionHistory();
-                            mySessionHistory.UserNo = MySession.Current.UserNo;
-                            mySessionHistory.Browser = browser;
-                            mySessionHistory.OperatingSystem = operatingSystem;
-                            mySessionHistory.IPaddress = ipAddress;
-                            mySessionHistory.SessionType = "PassChange";
-
-                            SessionHistoriesGateway sessionHistoriesGateway = new SessionHistoriesGateway();
-
-                            int rowAffected = sessionHistoriesGateway.AddMySessionHistory(mySessionHistory, dbContext);
-
-                            if (rowAffected > 0)
-                            {
-                                dbContext.SaveChanges();
-                                dbContextTransaction.Commit();
-                                return Json(new { error = false, url = "/acc/forgot_password_verify" }, JsonRequestBehavior.AllowGet);
-
-                            }
-                            Session.Abandon();
-                            return Json(new { error = true, message = "Access is denied! Your session histories gateway failed to access. Clear chache of your broswer and change the broswer." }, JsonRequestBehavior.AllowGet);
-                        }
-                        catch (Exception)
-                        {
-                            dbContextTransaction.Rollback();
-                            return Json(new { error = true, message = "User is not saved. Please try again later." }, JsonRequestBehavior.AllowGet);
-                        }
-                    }
+                    return Fail("We couldn't find an account with that email address. Please try again with another email.");
                 }
-                else
+
+                var getUser = usersGateway.GetUserInfoByEmail(email, dbContext);
+                if (getUser == null)
                 {
-                    return Json(new { error = true, message = "We couldn't find an account with that email address. Please try again with another email." }, JsonRequestBehavior.AllowGet);
+                    return Fail("Invalid request detected!");
                 }
+                if (getUser.UserStatus != UserStatus.active)
+                {
+                    return Fail("Your account has been banned or deactivated. Please contact the administrator.");
+                }
+
+                int userNo = getUser.UserNo;
+                DateTime windowStart = DateTime.Now.AddMinutes(-CodeRequestWindowMinutes);
+                int recentRequests = dbContext.SessionHistories.Count(h => h.UserNo == userNo
+                    && h.SessionType == "PassChange"
+                    && h.CreatedDateTime >= windowStart);
+                if (recentRequests >= MaxCodeRequests)
+                {
+                    return Fail("Too many code requests. Please try again later.");
+                }
+
+                // Count the request before sending, so failed sends are limited too
+                SessionHistory mySessionHistory = new SessionHistory();
+                mySessionHistory.UserNo = userNo;
+                mySessionHistory.Browser = InputText.Limit(loginCollection["browser"], 55);
+                mySessionHistory.OperatingSystem = InputText.Limit(loginCollection["operatingSystem"], 55);
+                mySessionHistory.IPaddress = InputText.Limit(loginCollection["ipAddress"], 25);
+                mySessionHistory.SessionType = "PassChange";
+                if (new SessionHistoriesGateway().AddMySessionHistory(mySessionHistory, dbContext) <= 0)
+                {
+                    return Fail("Access is denied. Please try again later.");
+                }
+
+                string verificationCode = NewVerificationCode();
+                if (new User().SendPasswordChangeEmail(email, email.Split('@')[0], verificationCode) <= 0)
+                {
+                    return Fail("The email could not be sent. Please try again later.");
+                }
+
+                MySession.Current.ResetUserNo = userNo;
+                MySession.Current.Email = getUser.Email;
+                MySession.Current.PasswordChangeVerificationCode = verificationCode;
+                MySession.Current.PasswordChangeStatus = PasswordChangeStatus.NotVerified;
+                MySession.Current.ResetExpiresAt = DateTime.Now.AddMinutes(CodeLifetimeMinutes);
+                MySession.Current.ResetFailedAttempts = 0;
+
+                return Json(new { error = false, url = "/acc/forgot_password_verify" }, JsonRequestBehavior.AllowGet);
             }
         }
 
@@ -134,7 +105,7 @@ namespace QCCircleProject.Users.Controllers
         [Route("acc/forgot_password_verify")]
         public ActionResult FindYourAccountVerify()
         {
-            if (string.IsNullOrEmpty(MySession.Current.Email) || string.IsNullOrEmpty(MySession.Current.PasswordChangeVerificationCode))
+            if (!HasPendingReset())
             {
                 return Redirect("/acc/forgot_password");
             }
@@ -147,60 +118,40 @@ namespace QCCircleProject.Users.Controllers
         [HttpPost]
         public ActionResult ForgotPasswordVerify(FormCollection loginCollection)
         {
-            if (MySession.Current.UserNo <= 0 || MySession.Current.UserRoleId <= 0)
+            if (!HasPendingReset())
             {
-                return JavaScript(string.Format("window.location='{0}://{1}/acc/sign_up'", Request.Url.Scheme, Request.Url.Authority));
+                // Code expired or never requested: start again
+                return Json(new { error = false, url = "/acc/forgot_password" }, JsonRequestBehavior.AllowGet);
+            }
+            if (!IsCaptchaValid(loginCollection["response"]))
+            {
+                return Fail("Your response to the recaptcha appears to be invalid!");
             }
 
-            string response = loginCollection["response"];
-            //string secretKey = System.Web.Configuration.WebConfigurationManager.AppSettings["recaptchaSecretkey"];
-            //var client = new WebClient();
-            //var result = client.DownloadString(string.Format("https://www.google.com/recaptcha/api/siteverify?secret={0}&response={1}", secretKey, response));
-            //var obj = JObject.Parse(result);
-            //var status = (bool)obj.SelectToken("success");
-            //if (!status)
-            //{
-            //    return Json(new { error = true, message = "Your response to the recapcha appears to be invalid!" }, JsonRequestBehavior.AllowGet);
-            //}
-
             string verificationCode = loginCollection["verificationCode"];
-
             if (string.IsNullOrEmpty(verificationCode))
             {
-                return Json(new { error = true, message = "Please give the information properly." }, JsonRequestBehavior.AllowGet);
+                return Fail("Please give the information properly.");
             }
             if (verificationCode != MySession.Current.PasswordChangeVerificationCode)
             {
-                return Json(new { error = true, message = "The verification code you entered is incorrect." }, JsonRequestBehavior.AllowGet);
-            }
-            //if (verificationCode==MySession.Current.VerificationCode)
-            //{
-            //    MySession.Current.UserStatus = UserStatus.IsActive;
-            //}
-            using (var dbContext = new QCCircleProjectDBcontext())
-            {
-                try
+                MySession.Current.ResetFailedAttempts++;
+                if (MySession.Current.ResetFailedAttempts >= MaxCodeAttempts)
                 {
-                    MySession.Current.PasswordChangeStatus = PasswordChangeStatus.Verified;
-                    if (MySession.Current.PasswordChangeStatus == PasswordChangeStatus.Verified)
-                    {
-                        MySession.Current.UserEmailStatus = UserEmailStatus.Verified;
-                        return Json(new { error = false, url = "/acc/password_change" }, JsonRequestBehavior.AllowGet);
-                    }
-                    Session.Abandon();
-                    return Json(new { error = true, message = "Access is denied! Please try again later." }, JsonRequestBehavior.AllowGet);
+                    ClearReset();
+                    return Fail("Too many wrong attempts. Please request a new code.");
                 }
-                catch (Exception)
-                {
-                    return Json(new { error = true, message = "Access is denied. Please try again later." }, JsonRequestBehavior.AllowGet);
-                }
+                return Fail("The verification code you entered is incorrect.");
             }
+
+            MySession.Current.PasswordChangeStatus = PasswordChangeStatus.Verified;
+            return Json(new { error = false, url = "/acc/password_change" }, JsonRequestBehavior.AllowGet);
         }
         //
         [Route("acc/password_change")]
         public ActionResult PasswordChange()
         {
-            if (string.IsNullOrEmpty(MySession.Current.Email) || MySession.Current.PasswordChangeStatus != PasswordChangeStatus.Verified)
+            if (!HasVerifiedReset())
             {
                 return Redirect("/acc/forgot_password");
             }
@@ -211,60 +162,101 @@ namespace QCCircleProject.Users.Controllers
         [HttpPost]
         public JsonResult UserPasswordChange(FormCollection loginCollection)
         {
-            string response = loginCollection["response"];
-            string secretKey = System.Web.Configuration.WebConfigurationManager.AppSettings["recaptchaSecretkey"];
-            var client = new WebClient();
-            var result = client.DownloadString(string.Format("https://www.google.com/recaptcha/api/siteverify?secret={0}&response={1}", secretKey, response));
-            var obj = JObject.Parse(result);
-            var status = (bool)obj.SelectToken("success");
-            if (!status)
+            if (!HasVerifiedReset())
             {
-                return Json(new { error = true, message = "Your response to the recapcha appears to be invalid!" }, JsonRequestBehavior.AllowGet);
+                return Fail("Please verify the code sent to your email first.");
+            }
+            if (!IsCaptchaValid(loginCollection["response"]))
+            {
+                return Fail("Your response to the recaptcha appears to be invalid!");
             }
 
             string passPhrase = loginCollection["Password"];
-
             if (string.IsNullOrEmpty(passPhrase)
                 || passPhrase.Length < 5
-                || loginCollection["Password"] != loginCollection["ConfirmPassword"])
+                || passPhrase != loginCollection["ConfirmPassword"])
             {
-                return Json(new { error = true, message = "Please give the information properly." }, JsonRequestBehavior.AllowGet);
+                return Fail("Please give the information properly.");
             }
+
             using (var dbContext = new QCCircleProjectDBcontext())
             {
-
-                SecurePaswwordHasher securePasswordHasher = new SecurePaswwordHasher();
-                passPhrase = securePasswordHasher.Hash(passPhrase);
-
-                using (var dbContextTransaction = dbContext.Database.BeginTransaction())
+                int userNo = MySession.Current.ResetUserNo;
+                User user = dbContext.Users.SingleOrDefault(u => u.UserNo == userNo);
+                if (user == null || user.UserStatus != UserStatus.active)
                 {
-                    try
-                    {
-                        User isExistUser = dbContext.Users.Where(u => u.UserNo == MySession.Current.UserNo).SingleOrDefault();
-                        if (isExistUser == null)
-                        {
-                            return Json(new { error = true, message = "Error! Invalid request detected" }, JsonRequestBehavior.AllowGet);
-                        }
+                    return Fail("Error! Invalid request detected");
+                }
 
-                        isExistUser.PassPhrase = passPhrase;
-                        int rowAffected = dbContext.SaveChanges();
-                        if (rowAffected > 0)
-                        {
-                            dbContext.SaveChanges();
-                            dbContextTransaction.Commit();
-                            return Json(new { error = false, url = "/a/index" }, JsonRequestBehavior.AllowGet);
-                        }
-
-                        return Json(new { error = true, message = "Password is not updated." }, JsonRequestBehavior.AllowGet);
-                    }
-                    catch (Exception)
-                    {
-                        dbContextTransaction.Rollback();
-                        return Json(new { error = true, message = "User is not saved. Please try again later." }, JsonRequestBehavior.AllowGet);
-                    }
+                user.PassPhrase = new SecurePaswwordHasher().Hash(passPhrase);
+                if (dbContext.SaveChanges() <= 0)
+                {
+                    return Fail("Password is not updated.");
                 }
             }
+
+            // End the reset session; the user signs in normally and gets the menu
+            Session.Clear();
+            Session.Abandon();
+            return Json(new { error = false, url = "/admin/sign_in" }, JsonRequestBehavior.AllowGet);
         }
 
+        private JsonResult Fail(string message)
+        {
+            return Json(new { error = true, message }, JsonRequestBehavior.AllowGet);
+        }
+
+        private static bool HasPendingReset()
+        {
+            return MySession.Current.ResetUserNo > 0
+                && !string.IsNullOrEmpty(MySession.Current.PasswordChangeVerificationCode)
+                && DateTime.Now <= MySession.Current.ResetExpiresAt;
+        }
+
+        private static bool HasVerifiedReset()
+        {
+            return HasPendingReset()
+                && MySession.Current.PasswordChangeStatus == PasswordChangeStatus.Verified;
+        }
+
+        private static void ClearReset()
+        {
+            MySession.Current.ResetUserNo = 0;
+            MySession.Current.PasswordChangeVerificationCode = null;
+            MySession.Current.PasswordChangeStatus = PasswordChangeStatus.NotVerified;
+        }
+
+        private static string NewVerificationCode()
+        {
+            var bytes = new byte[4];
+            using (var rng = new RNGCryptoServiceProvider())
+            {
+                rng.GetBytes(bytes);
+            }
+            return (BitConverter.ToUInt32(bytes, 0) % 1000000).ToString("D6");
+        }
+
+        private static bool IsCaptchaValid(string response)
+        {
+            if (string.IsNullOrEmpty(response))
+            {
+                return false;
+            }
+            try
+            {
+                string secretKey = System.Web.Configuration.WebConfigurationManager.AppSettings["recaptchaSecretkey"];
+                using (var client = new WebClient())
+                {
+                    var result = client.DownloadString(string.Format(
+                        "https://www.google.com/recaptcha/api/siteverify?secret={0}&response={1}",
+                        HttpUtility.UrlEncode(secretKey), HttpUtility.UrlEncode(response)));
+                    return (bool)JObject.Parse(result).SelectToken("success");
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
     }
 }

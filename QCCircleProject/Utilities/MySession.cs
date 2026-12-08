@@ -51,5 +51,10 @@ namespace QCCircleProject.Utilities
         public UserEmailStatus UserEmailStatus { get; set; }
         public string PasswordChangeVerificationCode { get; set; }
         public PasswordChangeStatus PasswordChangeStatus { get; set; }
+
+        // Password reset is kept apart from UserNo, so asking for a code never signs anyone in
+        public int ResetUserNo { get; set; }
+        public DateTime ResetExpiresAt { get; set; }
+        public int ResetFailedAttempts { get; set; }
     }
 }
