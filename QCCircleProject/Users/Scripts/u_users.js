@@ -188,7 +188,7 @@ function load_user_role()
 
 load_filtered_users(1);
 function load_filtered_users(page) {
-
+    $("#users_pageno").text(page);
     json = {
         limit: $("#filter_limit").val(),
         companyId: $("#filter_companyy").val(),
@@ -526,7 +526,7 @@ $("#users_company_loc_floor_btn").on("click", function (e) {
     let floorVal = $("#users_add_floor").val();
     let floor = $("#users_add_floor option:selected").text();
 
-    if (companyVal == "" || locationVal == "" || floorVal == "") {
+    if (!(companyVal > 0) || !(locationVal > 0) || !(floorVal > 0)) {
         iziToast.warning({
             title: 'Warning!',
             message: "Please add permission by company,location,floor",
@@ -615,7 +615,7 @@ $("#users_company_loc_floor_edit_btn").on("click", function (e) {
     let floorVal = $("#users_edit_floor").val();
     let floor = $("#users_edit_floor option:selected").text();
 
-    if (companyVal == "" || locationVal == "" || floorVal == "") {
+    if (!(companyVal > 0) || !(locationVal > 0) || !(floorVal > 0)) {
         iziToast.warning({
             title: 'Warning!',
             message: "Please add permission by company,location,floor",

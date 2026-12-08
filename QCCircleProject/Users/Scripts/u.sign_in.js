@@ -47,6 +47,10 @@ $("#admin_sign_in_form").on("submit", function (e) {
 
             error: function (a, b, err) {
 
+                var msg = a.status === 0
+                    ? 'Not connected. Please check your network.'
+                    : 'Sign in failed. Server error [' + a.status + '].';
+
                 iziToast.error({
                     title: 'error!',
                     message: msg,

@@ -12,6 +12,7 @@ $("#ls_add_compit_btn").on("click", function () {
 
 
 function getCurrDate() {
+    if (!date) return "";
 
     var today = new Date();
     var dd = String(today.getDate()).padStart(2, '0');
@@ -281,6 +282,7 @@ async function create_order_item_row_for_add() {
 
     //Remarks
     let RemarksInput = create_input_element("Remarks", "Remarks_det", "Remarks_id");
+    RemarksInput.maxLength = 100;
     let RemarksCell = $("<td>").append(RemarksInput);
 
     //Close

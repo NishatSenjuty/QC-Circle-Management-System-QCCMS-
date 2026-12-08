@@ -63,6 +63,7 @@ namespace QCCircleProject.Gateway
                       .Where(x => x.ProjectMasterId == ProjectMasterId || ProjectMasterId == -1)
                       .Where(x => TeamId == -1 || x.TeamId == TeamId)
                      .Where(x => LocationId == -1 || (x.TeamMasters != null && x.TeamMasters.LocationId == LocationId))
+                     .Where(x => x.ProjectActiveStatus != ActiveStatus.IsDelete)
                       .Where(x => x.ProjectMasters.ProjectActiveStatus != ActiveStatus.IsDelete)
                       .Where(x => ProjectActiveStatus == -1 || x.ProjectActiveStatus == (ActiveStatus)ProjectActiveStatus)
                  .Select(co => new

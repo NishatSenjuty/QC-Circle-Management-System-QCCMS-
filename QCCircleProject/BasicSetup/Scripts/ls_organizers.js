@@ -37,6 +37,7 @@ $("#ls_edit_Organizer_Date").datepicker({
 
 
 function convertJsonDate(date) {
+    if (!date) return "";
 
     var fullDate = new Date(parseInt(date.substr(6)));
     var twoDigitMonth = (fullDate.getMonth() + 1) + ""; if (twoDigitMonth.length == 1) twoDigitMonth = "0" + twoDigitMonth;

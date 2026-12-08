@@ -210,27 +210,27 @@
                                 @*table pagination*@
 
                                 <div class="col-md-4">
-                                        <nav aria-label="Page navigation example">
-                                            <ul class="pagination pagination-primary  justify-content-end">
-                                                <li class="page-item">
-                                                    <a class="page-link" id="ls_team_previous_list_click" title="Previous">
-                                                        <span aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
-                                                    </a>
-                                                </li>
-                                                <li class="page-item active">
-                                                    <a class="page-link" id="ls_team_pagination_page_no" title="Click here for jump to page">1</a>
-                                                </li>
-                                                <li class="page-item">
-                                                    <input id="ls_team_pagination_page_no_input" class="page-link display-none" style="width:50px" />
-                                                </li>
-                                                <li class="page-item">
-                                                    <a class="page-link" id="ls_team_next_list_click" title="Next">
-                                                        <span aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </nav>
-                                    </div>
+                                    <nav aria-label="Page navigation example">
+                                        <ul class="pagination pagination-primary  justify-content-end">
+                                            <li class="page-item">
+                                                <a class="page-link" id="ls_team_previous_list_click" title="Previous">
+                                                    <span aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                                                </a>
+                                            </li>
+                                            <li class="page-item active">
+                                                <a class="page-link" id="ls_team_pagination_page_no" title="Click here for jump to page">1</a>
+                                            </li>
+                                            <li class="page-item">
+                                                <input id="ls_team_pagination_page_no_input" class="page-link display-none" style="width:50px" />
+                                            </li>
+                                            <li class="page-item">
+                                                <a class="page-link" id="ls_team_next_list_click" title="Next">
+                                                    <span aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </nav>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -550,9 +550,9 @@
                         <input type="hidden" class="form-control" id="ls_delete_project_id_hidden" name="ls_delete_project_id_hidden">
                         <p class="text-dark">Do you really want to delete this record? This process cannot be undone.</p>
                         <div class="mt-2">
-                                <label class="sm-label asterisk">Reason</label>
-                                <textarea id="ls_delete_team_reason" class="form-control" rows="3" maxlength="500"></textarea>
-                            
+                            <label class="sm-label asterisk">Reason</label>
+                            <textarea id="ls_delete_team_reason" class="form-control" rows="3" maxlength="500"></textarea>
+
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -635,32 +635,32 @@
 
                             @*Third Column Starts*@
 
-                        <div class="col-sm-4">
+                            <div class="col-sm-4">
 
-                            @*dropdown, data from company table*@
-                            <div>
-                                <div class="input-group mb-2">
-                                    <span class="input-group-text sm-label">Company/Branch</span>
-                                    <select id="ls_filter_MachineList_Company" name="ls_filter_MachineList_Company" class="form-control form-control-sm form-select">
-                                        <option value="-1">Select Company...</option>
-                                    </select>
+                                @*dropdown, data from company table*@
+                                <div>
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text sm-label">Company/Branch</span>
+                                        <select id="ls_filter_MachineList_Company" name="ls_filter_MachineList_Company" class="form-control form-control-sm form-select">
+                                            <option value="-1">Select Company...</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback">
+                                        Please select Company name.
+                                    </div>
                                 </div>
-                                <div class="invalid-feedback">
-                                    Please select Company name.
+
+                                @*Location*@
+                                <div>
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text sm-label">Location</span>
+                                        <select id="ls_filter_Location_pop" name="ls_filter_Location_pop" class="form-control form-control-sm form-select">
+                                            <option value="-1">Select Location...</option>
+                                        </select>
+                                    </div>
                                 </div>
+
                             </div>
-
-                            @*Location*@
-                            <div>
-                                <div class="input-group mb-2">
-                                    <span class="input-group-text sm-label">Location</span>
-                                    <select id="ls_filter_Location_pop" name="ls_filter_Location_pop" class="form-control form-control-sm form-select">
-                                        <option value="-1">Select Location...</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                        </div>
 
 
 
@@ -777,32 +777,32 @@
 
                             @*Third Column Starts*@
 
-                        <div class="col-sm-4">
+                            <div class="col-sm-4">
 
-                            @*dropdown, data from company table*@
-                            <div>
-                                <div class="input-group mb-2">
-                                    <span class="input-group-text sm-label">Company/Branch</span>
-                                    <select id="ls_filter_MachineList_Company_edit" name="ls_filter_MachineList_Company_edit" class="form-control form-control-sm form-select">
-                                        <option value="-1">Select Company...</option>
-                                    </select>
+                                @*dropdown, data from company table*@
+                                <div>
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text sm-label">Company/Branch</span>
+                                        <select id="ls_filter_MachineList_Company_edit" name="ls_filter_MachineList_Company_edit" class="form-control form-control-sm form-select">
+                                            <option value="-1">Select Company...</option>
+                                        </select>
+                                    </div>
+                                    <div class="invalid-feedback">
+                                        Please select Company name.
+                                    </div>
                                 </div>
-                                <div class="invalid-feedback">
-                                    Please select Company name.
+
+                                @*Location*@
+                                <div>
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text sm-label">Location</span>
+                                        <select id="ls_filter_Location_pop_edit" name="ls_filter_Location_pop_edit" class="form-control form-control-sm form-select">
+                                            <option value="-1">Select Location...</option>
+                                        </select>
+                                    </div>
                                 </div>
+
                             </div>
-
-                            @*Location*@
-                            <div>
-                                <div class="input-group mb-2">
-                                    <span class="input-group-text sm-label">Location</span>
-                                    <select id="ls_filter_Location_pop_edit" name="ls_filter_Location_pop_edit" class="form-control form-control-sm form-select">
-                                        <option value="-1">Select Location...</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                        </div>
 
 
 
@@ -865,6 +865,7 @@
 
     <link href="~/content/assets/vendors/jquery-ui/jquery-ui.css" rel="stylesheet" />
     <script src="~/Content/assets/vendors/jquery-ui/jquery-ui.js"></script>
+    <script src="~/Scripts/table_pager.js"></script>
 
     <script src="~/WorkStations/Scripts/ls_TeamInfo.js?v=@DateTime.Now.Ticks"></script>
 

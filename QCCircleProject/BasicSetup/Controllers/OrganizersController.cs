@@ -29,6 +29,17 @@ namespace QCCircleProject.BasicSetup.Controllers
             return View("~/BasicSetup/Views/Organizer/Index.cshtml");
         }
 
+        private string CheckSelections(Organizer organizer)
+        {
+            if (organizer.OrganizerType != "1" && organizer.OrganizerType != "2")
+                return "Please select Organizer Event.";
+            if (organizer.ActiveStatus != ActiveStatus.Active && organizer.ActiveStatus != ActiveStatus.Inactive)
+                return "Please select Organizer Status.";
+            if (DateParse.StringToDateTime(organizer.EventDateStr) == DateTime.MinValue)
+                return "Please enter the Event Date as dd/mm/yyyy.";
+            return null;
+        }
+
 
         [HttpPost]
         public ActionResult ShowOrganizers()
@@ -54,6 +65,12 @@ namespace QCCircleProject.BasicSetup.Controllers
             if (!ModelState.IsValid)
             {
                 return Json(new { error = true, message = "Please Input all the information properly." }, JsonRequestBehavior.AllowGet);
+            }
+
+            string problem = CheckSelections(organizer);
+            if (problem != null)
+            {
+                return Json(new { error = true, message = problem }, JsonRequestBehavior.AllowGet);
             }
 
             organizer.InsertedBy = MySession.Current.UserNo;
@@ -108,6 +125,12 @@ namespace QCCircleProject.BasicSetup.Controllers
             if (!ModelState.IsValid)
             {
                 return Json(new { error = true, message = "Please Input all the information properly." }, JsonRequestBehavior.AllowGet);
+            }
+
+            string problem = CheckSelections(organizer);
+            if (problem != null)
+            {
+                return Json(new { error = true, message = problem }, JsonRequestBehavior.AllowGet);
             }
 
             organizer.EventDate = DateParse.StringToDateTime(organizer.EventDateStr);

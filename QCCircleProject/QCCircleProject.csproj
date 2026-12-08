@@ -2200,6 +2200,7 @@
     <Content Include="Global.asax" />
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
+    <Content Include="Scripts\table_pager.js" />
     <Content Include="WorkStations\Scripts\ls_compititions.js" />
     <Content Include="WorkStations\Scripts\ls_EmployeeInformations.js" />
     <Content Include="BasicSetup\Views\Companies\Index.cshtml" />

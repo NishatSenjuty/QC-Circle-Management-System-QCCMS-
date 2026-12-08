@@ -308,6 +308,9 @@ namespace QCCircleProject.Gateway
         {
             try
             {
+                EmployeeId = (EmployeeId ?? "").Trim();
+                Name = (Name ?? "").Trim();
+
                 return dBcontext.EmplyeeInformations
                     .Where(x => x.EmployeeId.Contains(EmployeeId) || EmployeeId == "")
                     .Where(x => x.Name.Contains(Name) || Name == "")

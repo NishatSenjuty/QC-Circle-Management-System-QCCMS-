@@ -954,7 +954,8 @@ function show_projectStausTracking_list(resp) {
                     (function ($) {
                         btnGroupButton.on('click', function () {
                                 $("#delete_File_modal").modal("show");
-                                $("#delete_File_id_hidden").data("Id", _value.Id);    
+                            $("#delete_File_id_hidden").data("Id", _value.Id);   
+                            $("#delete_File_id_hidden").data("Files", value.FileAttData);
                         });
                     })(jQuery);
                 });
@@ -1008,6 +1009,9 @@ $("#delete_File_modal_form").on("submit", function (e) {
                 var fileBtnGroup = $("#fileId-" + deletedFileId);
 
                 fileBtnGroup.remove();
+                var files = $("#delete_File_id_hidden").data("Files") || [];
+                var position = files.findIndex(function (f) { return f.Id == deletedFileId; });
+                if (position >= 0) files.splice(position, 1);
 
                 $("#delete_File_modal").modal('hide');
             }
