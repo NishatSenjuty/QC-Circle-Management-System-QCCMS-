@@ -12,7 +12,7 @@ $("#ls_add_compit_btn").on("click", function () {
 
 
 function getCurrDate() {
-    if (!date) return "";
+    //if (!date) return "";
 
     var today = new Date();
     var dd = String(today.getDate()).padStart(2, '0');
@@ -24,6 +24,7 @@ function getCurrDate() {
 
 
 function convertJsonDate(date) {
+    if (!date) return "";
 
     var fullDate = new Date(parseInt(date.substr(6)));
     var twoDigitMonth = (fullDate.getMonth() + 1) + ""; if (twoDigitMonth.length == 1) twoDigitMonth = "0" + twoDigitMonth;
@@ -669,6 +670,7 @@ async function create_order_item_row_for_edit(rowdata) {
 
     //Remarks
     let RemarksInput = create_input_element("Remarks", "Remarks_det", "Remarks_id");
+    RemarksInput.maxLength = 100;
     let RemarksCell = $("<td>").append(RemarksInput);
 
     //Close
